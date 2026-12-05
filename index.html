@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Seeti - Code Editor</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icon.svg">
+<meta name="theme-color" content="#0f0f14">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/lib/codemirror.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/theme/material-darker.min.css">
+<style>
+:root{--glass:rgba(255,255,255,.08);--glass2:rgba(255,255,255,.14);--border:rgba(255,255,255,.18);--accent:#8b5cf6;--accent2:#06ffa5;--bg:#0f0f14}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100vh;width:100vw;overflow:hidden;font-family:monospace;background:radial-gradient(1200px 600px at 10% -10%,#7c3aed 0%,transparent 60%),radial-gradient(1000px 500px at 90% 10%,#06b6d4 0%,transparent 60%),var(--bg);color:#e8e8ef;display:flex;flex-direction:column}
+#top{height:58px;z-index:10;background:var(--glass);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;padding:0 12px;overflow-x:auto;flex-shrink:0}
+.logo{font-weight:900;font-size:19px;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.glass-btn,.glass-select{background:var(--glass);border:1px solid var(--border);color:#fff;padding:8px 12px;border-radius:12px;font-size:13px;cursor:pointer;white-space:nowrap}
+.glass-btn.active{background:linear-gradient(135deg,var(--accent),#5b21b6)}
+#jsTools{display:flex;gap:8px;padding:8px 12px;background:rgba(0,0,0,.25);border-bottom:1px solid var(--border);overflow-x:auto;flex-shrink:0;align-items:center}
+#jsTools b{font-size:12px;color:#06ffa5;white-space:nowrap}
+#wrap{display:flex;flex:1;overflow:hidden;gap:10px;padding:10px;min-height:0}
+.panel{background:var(--glass);backdrop-filter:blur(18px);border:1px solid var(--border);border-radius:20px;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden}
+#left{width:50%}#right{width:50%}#left.full{width:100%;flex:1}#left.full-hide{display:none}#right.full{width:100%;flex:1}#right.full-hide{display:none}
+#tabs{display:flex;background:rgba(0,0,0,.25);border-bottom:1px solid var(--border);flex-shrink:0}
+.tab{padding:10px 14px;font-size:12px;opacity:.6;cursor:pointer;border-right:1px solid var(--border);user-select:none}
+.tab.active{opacity:1;background:rgba(139,92,246,.18);color:var(--accent2);border-bottom:2px solid var(--accent2);font-weight:700}
+#editor{flex:1;min-height:0}
+.CodeMirror{height:100%!important;background:transparent!important;font-size:14px;touch-action:pan-x pan-y!important}
+.CodeMirror-scroll{touch-action:pan-x pan-y!important;-webkit-overflow-scrolling:touch!important;overflow:auto!important}
+.CodeMirror-vscrollbar,.CodeMirror-hscrollbar{display:none!important}
+#previewHead{height:40px;display:flex;justify-content:space-between;align-items:center;padding:0 14px;background:rgba(0,0,0,.2);border-bottom:1px solid var(--border);font-size:12px;flex-shrink:0}
+#preview{flex:1;border:none;background:#fff;width:100%;min-height:0}
+#consoleBox{height:110px;background:rgba(0,0,0,.35);border-top:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0}
+#consoleHead{height:26px;display:flex;justify-content:space-between;align-items:center;padding:0 10px;font-size:11px;color:#9AA3B2}
+#consoleOut{flex:1;overflow:auto;padding:6px 10px;font-size:12px;line-height:1.5;white-space:pre-wrap}
+.log-line{color:#C8D6E5}.log-error{color:#FF7A7A}.log-alert{color:#FFD479}.log-info{color:#7BC8A4}.log-success{color:#06ffa5}
+#history{position:fixed;left:12px;top:70px;bottom:12px;width:340px;z-index:20;background:rgba(18,18,28,.95);border:1px solid var(--border);border-radius:20px;transform:translateX(-115%);transition:.35s;padding:16px;overflow:auto}
+#history.open{transform:translateX(0)}
+.hist-item{padding:10px;border:1px solid var(--border);background:var(--glass);border-radius:10px;margin-bottom:8px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.hist-del{background:#ff3b30;border:none;color:#fff;padding:6px 10px;border-radius:8px;cursor:pointer;font-weight:800}
+#alertToast{position:fixed;top:70px;left:50%;transform:translateX(-50%) translateY(-20px);background:#22262E;color:#fff;border:1px solid #8b5cf6;padding:12px 20px;border-radius:12px;z-index:9999;display:none;max-width:90vw;font-size:14px;opacity:0;transition:.25s}
+#alertToast.show{display:block;opacity:1;transform:translateX(-50%) translateY(0)}
+@media(max-width:900px){#wrap{flex-direction:column}#left,#right{width:100%!important;height:50%}}
+</style>
+</head>
+<body>
+<div id="top">
+<div class="logo"><img src="./icon.svg" width="28" height="28" style="border-radius:8px"> SEETI</div>
+<button class="glass-btn" onclick="toggleHistory()">☰</button>
+<button id="installBtn" class="glass-btn" onclick="installPWA()" style="background:linear-gradient(135deg,#8b5cf6,#06ffa5);color:#000;font-weight:900">📲 Install</button>
+<button id="updateBtn" class="glass-btn" onclick="updatePWA()" style="display:none;background:#FFD479;color:#000;font-weight:900">🔄 Update</button>
+<select id="lang" class="glass-select" onchange="changeLang()"><option value="htmlmixed">Combined</option><option value="javascript">JS</option><option value="css">CSS</option><option value="xml">HTML</option></select>
+<select id="project" class="glass-select" onchange="loadProject()"></select>
+<button class="glass-btn" onclick="newProject()">+ New</button>
+<button class="glass-btn" onclick="deleteCurrentProject()" style="background:rgba(255,59,48,.25);border-color:#ff3b30">🗑 Delete</button>
+<button id="btnSize" class="glass-btn" onclick="toggleSize()">⛶ Full</button>
+<button class="glass-btn" onclick="exportBackup()">⬇ Backup</button>
+<button class="glass-btn" onclick="copyCode()" id="copyBtn">⎘ Copy HTML</button>
+<button class="glass-btn active" onclick="runPreview()">▶ Run</button>
+</div>
+<div id="jsTools">
+<b>⚡ JS Tools - Real Compiler:</b>
+<button class="glass-btn" onclick="runJSCompiler()">▶ Run JS</button>
+<button class="glass-btn" onclick="checkJSError()">🔍 Check Error</button>
+<button class="glass-btn" onclick="formatJS()">✨ Format</button>
+<button class="glass-btn" onclick="minifyJS()">📦 Minify</button>
+<button class="glass-btn" onclick="clearConsole()">🧹 Clear Console</button>
+<span id="jsStatus" style="font-size:12px;color:#9AA3B2"></span>
+</div>
+<div id="wrap">
+<div id="left" class="panel"><div id="tabs"></div><div id="editor"></div></div>
+<div id="right" class="panel"><div id="previewHead"><span id="langBadge">HTML - index.html</span><span id="isolateBadge" style="color:#06ffa5;font-size:11px">● Isolated</span><button class="glass-btn" style="padding:2px 8px" onclick="toggleSize()">Hide</button></div><iframe id="preview" sandbox="allow-scripts allow-modals allow-same-origin allow-forms allow-popups"></iframe><div id="consoleBox"><div id="consoleHead"><span>● Console</span><button class="glass-btn" style="padding:2px 8px" onclick="clearConsole()">Clear</button></div><div id="consoleOut"><div class="log-info">Seeti Console ready... Isolated Project Mode ON</div></div></div></div>
+</div>
+<div id="alertToast"></div>
+<div id="history"><h3>📁 Projects - Separate / Isolated</h3><div id="histList" style="margin-top:10px"></div><button class="glass-btn" style="width:100%;margin-top:10px" onclick="toggleHistory()">Close</button></div>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/lib/codemirror.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/mode/htmlmixed/htmlmixed.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/mode/xml/xml.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/mode/javascript/javascript.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/mode/css/css.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/addon/edit/closebrackets.js"></script>
+<script>
+console.log('[Seeti] App Started - Isolated Mode');
+let deferredPrompt=null;let newWorker=null;
+const installBtn=document.getElementById('installBtn');const updateBtn=document.getElementById('updateBtn');
+const isStandalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
+if(isStandalone)installBtn.style.display='none';
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;if(!isStandalone)installBtn.style.display='inline-block';});
+async function installPWA(){if(isStandalone){showToast('App pehle se Installed hai');return;}if(!deferredPrompt){alert('Chrome menu > Install App');return;}deferredPrompt.prompt();const r=await deferredPrompt.userChoice;deferredPrompt=null;if(r.outcome==='accepted'){installBtn.style.display='none';showToast('Seeti Install ho gaya!');}}
+function updatePWA(){if(newWorker) newWorker.postMessage({type:'SKIP_WAITING'});}
+let refreshing=false;
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('./sw.js',{scope:'./'}).then(reg=>{
+    setInterval(()=>reg.update(),60000);
+    reg.addEventListener('updatefound',()=>{newWorker=reg.installing;newWorker.addEventListener('statechange',()=>{if(newWorker.state==='installed'&&navigator.serviceWorker.controller){updateBtn.style.display='inline-block';showToast('🔄 Naya Update aaya hai - Update dabao');}});});
+  }).catch(err=>console.log('[Seeti] SW FAIL:',err));
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(refreshing) return;refreshing=true;window.location.reload();});
+}
+
+// RULE 1 + RULE 5 : Har project ko FRESH alag object milega, shared reference NAHI
+function createEmptyParts(){ return {html:'',css:'',js:''}; }
+const BOILER = createEmptyParts();
+
+let DB=JSON.parse(localStorage.getItem('seeti_v7')||`{"projects":{"Welcome":{"parts":{"html":"","css":"","js":""},"lang":"htmlmixed","time":${Date.now()}}},"current":"Welcome"}`);
+// Purane projects ko bhi isolate karo - agar parts missing ho to fresh do
+Object.keys(DB.projects).forEach(k=>{ if(!DB.projects[k].parts) DB.projects[k].parts=createEmptyParts(); });
+function saveDB(){localStorage.setItem('seeti_v7',JSON.stringify(DB));renderAll();}
+let combinedActive='html';let isSwitching=false;
+let cm=CodeMirror(document.getElementById('editor'),{value:DB.projects[DB.current].parts.html,mode:'htmlmixed',theme:'material-darker',lineNumbers:true,lineWrapping:true,autoCloseBrackets:true,viewportMargin:10,inputStyle:'textarea',extraKeys:{'Tab':function(cm){cm.replaceSelection('  ','end');}}});
+function getVal(){return cm.getValue();}
+function setVal(v){isSwitching=true;cm.setValue(v||'');isSwitching=false;cm.setCursor({line:0,ch:0});}
+function getCurrentJSCode(){
+  let cur=DB.projects[DB.current];
+  let lang=document.getElementById('lang').value;
+  if(lang==='javascript') return getVal();
+  if(lang==='htmlmixed' && combinedActive==='js') return getVal();
+  return cur.parts.js||'';
+}
+function setCurrentJSCode(code){
+  let cur=DB.projects[DB.current];
+  cur.parts.js=code;
+  let lang=document.getElementById('lang').value;
+  if(lang==='javascript'||(lang==='htmlmixed'&&combinedActive==='js')) setVal(code);
+  saveDB();
+}
+cm.on('change',()=>{
+  if(isSwitching) return;
+  // RULE 5 : Sirf CURRENT project ke parts me save hoga, doosre me kabhi nahi
+  let cur=DB.projects[DB.current];let lang=document.getElementById('lang').value;let v=cm.getValue();
+  if(lang==='htmlmixed'){cur.parts[combinedActive]=v;}
+  else if(lang==='javascript'){cur.parts.js=v;}
+  else if(lang==='css'){cur.parts.css=v;}
+  else if(lang==='xml'){cur.parts.html=v;}
+  cur.time=Date.now();saveDB();autoRun();
+});
+let sizeMode='normal';function toggleSize(){let L=document.getElementById('left'),R=document.getElementById('right'),B=document.getElementById('btnSize');if(sizeMode==='normal'){sizeMode='fullCode';L.className='panel full';R.className='panel full-hide';B.textContent='👁 Preview';}else if(sizeMode==='fullCode'){sizeMode='fullPreview';L.className='panel full-hide';R.className='panel full';B.textContent='📝 Code';}else{sizeMode='normal';L.className='panel';R.className='panel';B.textContent='⛶ Full';}setTimeout(()=>cm.refresh(),200);}
+function addLog(text,type){let out=document.getElementById('consoleOut');let d=document.createElement('div');d.className=type||'log-line';d.textContent=text;out.appendChild(d);out.scrollTop=out.scrollHeight;}
+function clearConsole(){document.getElementById('consoleOut').innerHTML='';addLog('Console cleared...','log-info');}
+function showToast(msg){let t=document.getElementById('alertToast');t.textContent='🔔 '+msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3000);}
+window.addEventListener('message',e=>{
+  if(!e.data||!e.data.seeti) return;
+  if(e.data.type==='log') addLog('[Preview] '+e.data.msg,'log-line');
+  if(e.data.type==='error') addLog('[Error] '+e.data.msg,'log-error');
+  if(e.data.type==='alert'){addLog('[Alert] '+e.data.msg,'log-alert');showToast(e.data.msg);}
+});
+function autoRun(){
+  let p=DB.projects[DB.current];let pt=p.parts;
+  let bridge=`<script>(function(){let send=(type,msg)=>{window.parent.postMessage({seeti:true,type:type,msg:String(msg)},'*');};let oldLog=console.log;console.log=function(...a){oldLog.apply(console,a);send('log',a.join(' '));};let oldErr=console.error;console.error=function(...a){oldErr.apply(console,a);send('error',a.join(' '));};window.addEventListener('error',e=>send('error',e.message+' (Line '+e.lineno+')'));window.alert=function(m){send('alert',m);};})();<\/script>`;
+  document.getElementById('preview').srcdoc=bridge+`${pt.html}\n<style>${pt.css}</style>\n<script>${pt.js}<\/script>`;
+}
+function runPreview(){autoRun();addLog('▶ Preview Run - Project: '+DB.current,'log-info');}
+function copyCode(){navigator.clipboard.writeText(getVal()).then(()=>{let b=document.getElementById('copyBtn'),old=b.textContent;b.textContent='✓ Copied!';b.style.background='#06ffa5';b.style.color='#000';setTimeout(()=>{b.textContent=old;b.style.background='';b.style.color='';},1500);});}
+function saveCurrent(){
+  if(!DB.projects[DB.current]) return;
+  let cur=DB.projects[DB.current];let lang=document.getElementById('lang').value;let v=getVal();
+  if(lang==='htmlmixed'){cur.parts[combinedActive]=v;}
+  else if(lang==='javascript'){cur.parts.js=v;}
+  else if(lang==='css'){cur.parts.css=v;}
+  else if(lang==='xml'){cur.parts.html=v;}
+}
+// --- JS REAL COMPILER + TOOLS ---
+function runJSCompiler(){
+  let code=getCurrentJSCode();
+  if(!code.trim()){addLog('⚠ JS khaali hai - Pehle code likho','log-alert');return;}
+  let start=performance.now();
+  let logs=[];
+  let fakeConsole={log:(...a)=>{logs.push(a.join(' '));},error:(...a)=>{logs.push('ERROR: '+a.join(' '));},warn:(...a)=>{logs.push('WARN: '+a.join(' '));}};
+  try{
+    let fn=new Function('console','return ('+code+'\n)');
+    // Pehle syntax check, phir real run - sirf current project ka code
+    new Function(code);
+    let result=new Function('console',code)(fakeConsole);
+    let ms=(performance.now()-start).toFixed(1);
+    logs.forEach(l=>addLog('[JS] '+l,'log-line'));
+    addLog('✅ JS Ran Successfully in '+ms+'ms - Project: '+DB.current+' (Isolated)','log-success');
+    if(result!==undefined) addLog('↩ Return: '+String(result),'log-info');
+    document.getElementById('jsStatus').textContent='✅ OK - '+ms+'ms';
+    autoRun();
+  }catch(err){ addLog('❌ JS Error in '+DB.current+': '+err.message,'log-error'); document.getElementById('jsStatus').textContent='❌ '+err.message; }
+}
+function checkJSError(){
+  let code=getCurrentJSCode();
+  try{ new Function(code); addLog('✅ No Error - JS Sahi hai - Project: '+DB.current,'log-success'); document.getElementById('jsStatus').textContent='✅ No Error'; }
+  catch(err){ addLog('❌ Syntax Error: '+err.message,'log-error'); document.getElementById('jsStatus').textContent='❌ '+err.message; }
+}
+function formatJS(){
+  let code=getCurrentJSCode();
+  try{
+    // Simple real formatter - indent by { } ;
+    let out='';let indent=0;
+    code.split('\n').forEach(line=>{let t=line.trim();if(!t) return;if(t.startsWith('}')) indent=Math.max(0,indent-1);out+='  '.repeat(indent)+t+'\n';if(t.endsWith('{')) indent++;});
+    setCurrentJSCode(out);addLog('✨ Formatted - Sirf is project me apply hua: '+DB.current,'log-success');
+  }catch(e){ addLog('❌ Format Fail: '+e.message,'log-error'); }
+}
+function minifyJS(){
+  let code=getCurrentJSCode();
+  let min=code.replace(/\/\*[\s\S]*?\*\//g,'').replace(/\/\/.*$/gm,'').replace(/\s+/g,' ').replace(/\s*([;{}(),=+\-<>])\s*/g,'$1').trim();
+  setCurrentJSCode(min);addLog('📦 Minified - Sirf is project me apply hua: '+DB.current,'log-success');
+}
+function changeLang(){
+  saveCurrent();
+  let l=document.getElementById('lang').value;let cur=DB.projects[DB.current];cur.lang=l;
+  let tabs=document.getElementById('tabs');let badge=document.getElementById('langBadge');let copyBtn=document.getElementById('copyBtn');
+  if(l==='htmlmixed'){
+    tabs.style.display='flex';
+    tabs.innerHTML=`<div class="tab active" onclick="switchCombinedTab('html',this)">🌐 index.html</div><div class="tab" onclick="switchCombinedTab('css',this)">🎨 style.css</div><div class="tab" onclick="switchCombinedTab('js',this)">⚡ script.js</div>`;
+    combinedActive='html';setVal(cur.parts.html);cm.setOption('mode','htmlmixed');badge.textContent='HTML - index.html';copyBtn.textContent='⎘ Copy HTML';
+  }else if(l==='javascript'){
+    tabs.style.display='none';setVal(cur.parts.js);cm.setOption('mode','javascript');badge.textContent='JS - script.js';copyBtn.textContent='⎘ Copy JS';
+  }else if(l==='css'){
+    tabs.style.display='none';setVal(cur.parts.css);cm.setOption('mode','css');badge.textContent='CSS - style.css';copyBtn.textContent='⎘ Copy CSS';
+  }else if(l==='xml'){
+    tabs.style.display='none';setVal(cur.parts.html);cm.setOption('mode','xml');badge.textContent='HTML - index.html';copyBtn.textContent='⎘ Copy HTML';
+  }
+  cm.refresh();saveDB();autoRun();
+}
+function switchCombinedTab(t,el){
+  let cur=DB.projects[DB.current];cur.parts[combinedActive]=getVal();combinedActive=t;
+  document.querySelectorAll('#tabs .tab').forEach(x=>x.classList.remove('active'));el.classList.add('active');setVal(cur.parts[t]||'');
+  if(t==='css'){cm.setOption('mode','css');document.getElementById('langBadge').textContent='CSS - style.css';}
+  else if(t==='js'){cm.setOption('mode','javascript');document.getElementById('langBadge').textContent='JS - script.js';}
+  else{cm.setOption('mode','htmlmixed');document.getElementById('langBadge').textContent='HTML - index.html';}
+  document.getElementById('copyBtn').textContent='⎘ Copy '+t.toUpperCase();cm.refresh();saveDB();autoRun();
+}
+// RULE 4 + RULE 5 : Naya project - Purana safe + Bilkul alag
+function newProject(){
+  saveCurrent(); // Pehle purana save karo
+  let n=prompt("Project name?","Seeti "+(Object.keys(DB.projects).length+1));
+  if(!n) return; n=n.trim(); if(!n) return;
+  if(DB.projects[n]){ alert('Ye naam pehle se hai - Purana overwrite nahi hoga. Alag naam do.'); return; }
+  // Har naye project ko FRESH alag parts object - kisi se link nahi
+  DB.projects[n]={parts:createEmptyParts(),lang:"htmlmixed",time:Date.now()};
+  DB.current=n;combinedActive='html';
+  document.getElementById('lang').value='htmlmixed';
+  document.getElementById('isolateBadge').textContent='● Isolated - '+n;
+  changeLang();saveDB();
+  showToast('Naya Project bana - Khaali + Alag - '+n);
+  setTimeout(()=>cm.focus(),300);
+}
+function loadProject(){
+  saveCurrent(); // Pehle wala save, tabhi doosra kholo - modification leak nahi hoga
+  let n=document.getElementById('project').value;
+  if(!DB.projects[n]) return;
+  DB.current=n;let cur=DB.projects[n];
+  if(!cur.parts) cur.parts=createEmptyParts();
+  document.getElementById('lang').value=cur.lang||'htmlmixed';
+  document.getElementById('isolateBadge').textContent='● Isolated - '+n;
+  changeLang();
+}
+function deleteCurrentProject(){
+  let n=DB.current;
+  if(Object.keys(DB.projects).length<=1){ alert('Last project delete nahi kar sakte'); return; }
+  if(!confirm('"'+n+'" delete karein? Ye wapas nahi aayega. Baaki projects safe rahenge.')) return;
+  delete DB.projects[n];
+  DB.current=Object.keys(DB.projects)[0];
+  document.getElementById('lang').value=DB.projects[DB.current].lang||'htmlmixed';
+  changeLang();saveDB();showToast('Deleted: '+n);
+}
+function deleteProjectByName(name,event){
+  event.stopPropagation();
+  if(Object.keys(DB.projects).length<=1){ alert('Last project delete nahi kar sakte'); return; }
+  if(!confirm('"'+name+'" delete karein?')) return;
+  let wasCurrent=(DB.current===name);
+  delete DB.projects[name];
+  if(wasCurrent){ DB.current=Object.keys(DB.projects)[0]; document.getElementById('lang').value=DB.projects[DB.current].lang||'htmlmixed'; changeLang(); }
+  saveDB();showToast('Deleted: '+name);
+}
+function renderAll(){let s=document.getElementById('project');s.innerHTML=Object.keys(DB.projects).map(k=>`<option ${k===DB.current?'selected':''}>${k}</option>`).join('');let arr=Object.entries(DB.projects).sort((a,b)=>b[1].time-a[1].time);document.getElementById('histList').innerHTML=arr.map(([k,v])=>`<div class="hist-item" onclick="openHist('${k}')"><div><b>${k}</b><br><small>${new Date(v.time).toLocaleString()} ${k===DB.current?'(Current - Isolated)':''}</small></div><button class="hist-del" onclick="deleteProjectByName('${k}',event)">❌</button></div>`).join('');}
+function openHist(k){DB.current=k;toggleHistory();loadProject();}
+function toggleHistory(){document.getElementById('history').classList.toggle('open');}
+function exportBackup(){let blob=new Blob([localStorage.getItem('seeti_v7')],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='seeti-backup.json';a.click();showToast('Backup Download ho gaya!');}
+renderAll();changeLang();autoRun();
+document.getElementById('isolateBadge').textContent='● Isolated - '+DB.current;
+</script>
+</body>
+</html>
