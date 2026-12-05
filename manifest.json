@@ -1,0 +1,19 @@
+{
+  "name": "Seeti - Code Editor",
+  "short_name": "Seeti",
+  "description": "Fast Glass Code Editor - HTML CSS JS - Offline PWA",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0f0f14",
+  "theme_color": "#0f0f14",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
