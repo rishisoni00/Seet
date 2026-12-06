@@ -1,7 +1,7 @@
 // Seeti - service worker - Developer Edition (per-project isolation)
-const CACHE = 'seeti-developer-edition-v16';
+const CACHE = 'seeti-developer-edition-v17';
 const FILES = [
-  './', './index.html', './manifest.json', './icon.svg', './developer-edition.js',
+  './', './index.html', './manifest.json', './icon.svg', './developer-edition.js', './developer-files.js',
   'https://cdn.jsdelivr.net/npm/codemirror@5.65.16/lib/codemirror.min.css',
   'https://cdn.jsdelivr.net/npm/codemirror@5.65.16/theme/material-darker.min.css',
   'https://cdn.jsdelivr.net/npm/codemirror@5.65.16/lib/codemirror.min.js',
@@ -44,12 +44,16 @@ async function addDeveloperEditionScript(response) {
   const contentType = response.headers.get('content-type') || '';
   if (!contentType.includes('text/html')) return response;
 
-  const html = await response.text();
-  if (html.includes('developer-edition.js')) {
-    return new Response(html, { status: response.status, statusText: response.statusText, headers: response.headers });
+  let html = await response.text();
+  const scripts = [
+    '<script src="./developer-edition.js"></script>',
+    '<script src="./developer-files.js"></script>'
+  ];
+  for (const tag of scripts) {
+    const filename = tag.match(/src="\.\/([^\"]+)/)[1];
+    if (!html.includes(filename)) html = html.replace(/<\/body\s*>/i, tag + '</body>');
   }
-  const updated = html.replace(/<\/body\s*>/i, '<script src="./developer-edition.js"></script></body>');
-  return new Response(updated, {
+  return new Response(html, {
     status: response.status,
     statusText: response.statusText,
     headers: response.headers
