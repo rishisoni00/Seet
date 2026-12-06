@@ -9,6 +9,19 @@
 (function () {
   'use strict';
 
+  // Keep the editor caret and language/project selectors behaving like standard
+  // text inputs and native dropdowns, while preserving the app's dark theme.
+  const editorStyle = document.createElement('style');
+  editorStyle.textContent = `
+    .CodeMirror,
+    .CodeMirror-lines,
+    .CodeMirror pre { cursor: text !important; }
+    .CodeMirror-cursor { border-left: 1px solid #fff !important; }
+    .glass-select { cursor: pointer; }
+    .glass-select option { background-color: #181820; color: #fff; }
+  `;
+  document.head.appendChild(editorStyle);
+
   function activateProject(name) {
     const project = DB.projects[name];
     if (!project) return;

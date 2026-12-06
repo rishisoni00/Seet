@@ -1,5 +1,5 @@
 // Seeti - service worker - Developer Edition (per-project isolation)
-const CACHE = 'seeti-developer-edition-v15';
+const CACHE = 'seeti-developer-edition-v16';
 const FILES = [
   './', './index.html', './manifest.json', './icon.svg', './developer-edition.js',
   'https://cdn.jsdelivr.net/npm/codemirror@5.65.16/lib/codemirror.min.css',
