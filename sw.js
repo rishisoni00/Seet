@@ -1,5 +1,5 @@
 // Seeti service worker — keeps the original UI and adds optional language runner
-const CACHE = 'seeti-developer-edition-v18';
+const CACHE = 'seeti-developer-edition-v19';
 const FILES = [
   './', './index.html', './manifest.json', './icon.svg', './developer-edition.js', './developer-files.js', './developer-runner.js',
   'https://cdn.jsdelivr.net/npm/codemirror@5.65.16/lib/codemirror.min.css',
